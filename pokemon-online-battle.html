@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"="width=device-width, initial-scale=1.0">
+    <title>Pokemon Online Battle</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Exo+2:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #FF1744;
+            --primary-blue: #00B8D4;
+            --primary-yellow: #FFD600;
+            --primary-green: #00E676;
+            --bg-dark: #0a0e27;
+            --bg-card: #151b3d;
+            --text-light: #e8eaf6;
+            --text-dim: #9fa8da;
+            --health-red: #f44336;
+            --health-yellow: #ffeb3b;
+            --health-green: #4caf50;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Exo 2', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1f4d 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            background: linear-gradient(135deg, var(--primary-red) 0%, var(--primary-yellow) 50%, var(--primary-blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .tagline {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .setup-screen, .lobby-screen {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1.1rem;
+            font-family: 'Exo 2', sans-serif;
+            background: var(--bg-dark);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--text-light);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .text-input:focus {
+            border-color: var(--primary-yellow);
+            box-shadow: 0 0 0 4px rgba(255, 214, 0, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px 32px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Exo 2', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-yellow) 0%, var(--primary-red) 100%);
+            color: var(--bg-dark);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 214, 0, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .room-code {
+            background: var(--bg-dark);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+            border: 2px dashed var(--primary-yellow);
+        }
+
+        .room-code-label {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+
+        .room-code-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.8rem;
+            color: var(--primary-yellow);
+            letter-spacing: 3px;
+        }
+
+        .waiting-message {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-dim);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .battlefield {
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 50%, #8FBC8F 100%);
+            border-radius: 24px;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .battle-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 768px) {
+            .battle-grid {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+        }
+
+        .pokemon-slot {
+            position: relative;
+        }
+
+        .pokemon-sprite-container {
+            position: relative;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .pokemon-sprite {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.3));
+        }
+
+        .pokemon-sprite.attacking {
+            animation: attack 0.5s ease-in-out;
+        }
+
+        @keyframes attack {
+            0%, 100% { transform: translateX(0) scale(1); }
+            30% { transform: translateX(20px) scale(1.1); }
+            60% { transform: translateX(-10px) scale(0.95); }
+        }
+
+        .pokemon-sprite.hit {
+            animation: getHit 0.5s ease-in-out;
+        }
+
+        @keyframes getHit {
+            0%, 100% {
+                transform: translateX(0);
+                filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.3));
+            }
+            25%, 75% {
+                transform: translateX(-10px);
+                filter: drop-shadow(0 10px 30px rgba(255, 0, 0, 0.8)) brightness(1.5);
+            }
+            50% {
+                transform: translateX(10px);
+                filter: drop-shadow(0 10px 30px rgba(255, 0, 0, 0.8)) brightness(1.5);
+            }
+        }
+
+        .pokemon-sprite.fainted {
+            animation: faint 1s ease-out forwards;
+        }
+
+        @keyframes faint {
+            0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+            100% { opacity: 0; transform: translateY(50px) rotate(90deg); }
+        }
+
+        .pokemon-info {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 15px 20px;
+            margin-top: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .pokemon-name {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--bg-dark);
+            text-transform: capitalize;
+            margin-bottom: 10px;
+        }
+
+        .health-bar-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 50px;
+            height: 24px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .health-bar {
+            height: 100%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        .health-bar.high {
+            background: linear-gradient(90deg, var(--health-green) 0%, #66bb6a 100%);
+        }
+
+        .health-bar.medium {
+            background: linear-gradient(90deg, var(--health-yellow) 0%, #ffee58 100%);
+        }
+
+        .health-bar.low {
+            background: linear-gradient(90deg, var(--health-red) 0%, #ef5350 100%);
+            animation: pulse-health 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse-health {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .health-text {
+            font-size: 0.9rem;
+            color: var(--bg-dark);
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .controls-panel {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .turn-indicator {
+            text-align: center;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(255, 214, 0, 0.1);
+            border-radius: 12px;
+            border: 2px solid var(--primary-yellow);
+        }
+
+        .turn-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-yellow);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .moves-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .move-button {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            color: var(--text-light);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: capitalize;
+        }
+
+        .move-button:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary-yellow);
+            transform: translateY(-2px);
+        }
+
+        .move-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .move-power {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--primary-red);
+            margin-top: 5px;
+        }
+
+        .battle-log {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .log-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .victory-screen {
+            text-align: center;
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 60px 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            animation: victoryAppear 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes victoryAppear {
+            from { opacity: 0; transform: scale(0.8) translateY(50px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .victory-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(1.5rem, 4vw, 3rem);
+            background: linear-gradient(135deg, var(--primary-yellow) 0%, var(--primary-red) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+        }
+
+        .info-text {
+            color: var(--text-dim);
+            margin: 15px 0;
+            font-size: 0.95rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2rem;
+            color: var(--primary-yellow);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Firebase Configuration - REPLACE WITH YOUR CONFIG
+        const firebaseConfig = {
+  	  apiKey: "AIzaSyC0b6vqGAuGsGNl5z9oofqrxJ2H4N9ZVgE",
+  	  authDomain: "pokemon-battle-45203.firebaseapp.com",
+  	  databaseURL: "https://pokemon-battle-45203-default-rtdb.asia-southeast1.firebasedatabase.app",
+  	  projectId: "pokemon-battle-45203",
+  	  storageBucket: "pokemon-battle-45203.firebasestorage.app",
+ 	  messagingSenderId: "216087181713",
+  	  appId: "1:216087181713:web:7ef35aa51df73924e48230"
+	};
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const database = firebase.database();
+
+        const POKEAPI_BASE = 'https://pokeapi.co/api/v2';
+
+        const MOVE_TYPES = [
+            { name: 'tackle', power: 40, type: 'normal' },
+            { name: 'scratch', power: 40, type: 'normal' },
+            { name: 'thunderbolt', power: 90, type: 'electric' },
+            { name: 'flamethrower', power: 90, type: 'fire' },
+            { name: 'water gun', power: 40, type: 'water' },
+            { name: 'vine whip', power: 45, type: 'grass' },
+            { name: 'ice beam', power: 90, type: 'ice' },
+            { name: 'psychic', power: 90, type: 'psychic' },
+        ];
+
+        function generateRoomCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function OnlineBattleGame() {
+            const [screen, setScreen] = useState('menu'); // menu, createRoom, joinRoom, lobby, battle, victory
+            const [playerName, setPlayerName] = useState('');
+            const [roomCode, setRoomCode] = useState('');
+            const [playerId, setPlayerId] = useState('');
+            const [battleState, setBattleState] = useState(null);
+            const [myPokemon, setMyPokemon] = useState(null);
+            const [opponentPokemon, setOpponentPokemon] = useState(null);
+            const [loading, setLoading] = useState(false);
+            const [battleLog, setBattleLog] = useState([]);
+            const battleRef = useRef(null);
+
+            // Listen to battle updates
+            useEffect(() => {
+                if (roomCode && battleRef.current) {
+                    const ref = database.ref(`battles/${roomCode}`);
+                    
+                    ref.on('value', (snapshot) => {
+                        const data = snapshot.val();
+                        if (data) {
+                            setBattleState(data);
+                            
+                            // Update my Pokemon
+                            if (playerId === 'player1' && data.player1?.pokemon) {
+                                setMyPokemon(data.player1);
+                            } else if (playerId === 'player2' && data.player2?.pokemon) {
+                                setMyPokemon(data.player2);
+                            }
+
+                            // Update opponent Pokemon (only sprite and HP, no moves)
+                            if (playerId === 'player1' && data.player2?.pokemon) {
+                                setOpponentPokemon({
+                                    pokemon: data.player2.pokemon,
+                                    hp: data.player2.hp,
+                                    maxHp: data.player2.maxHp,
+                                    name: data.player2.name
+                                });
+                            } else if (playerId === 'player2' && data.player1?.pokemon) {
+                                setOpponentPokemon({
+                                    pokemon: data.player1.pokemon,
+                                    hp: data.player1.hp,
+                                    maxHp: data.player1.maxHp,
+                                    name: data.player1.name
+                                });
+                            }
+
+                            // Update battle log
+                            if (data.log) {
+                                setBattleLog(Object.values(data.log).reverse());
+                            }
+
+                            // Check for victory
+                            if (data.winner) {
+                                setScreen('victory');
+                            }
+
+                            // Start battle when both players ready
+                            if (data.status === 'battle' && screen === 'lobby') {
+                                setScreen('battle');
+                            }
+                        }
+                    });
+
+                    return () => ref.off();
+                }
+            }, [roomCode, playerId, screen]);
+
+            const createRoom = async () => {
+                if (!playerName.trim()) return;
+
+                const code = generateRoomCode();
+                const pid = 'player1';
+                
+                setLoading(true);
+                try {
+                    // Get random Pokemon
+                    const pokemonId = Math.floor(Math.random() * 151) + 1;
+                    const response = await fetch(`${POKEAPI_BASE}/pokemon/${pokemonId}`);
+                    const pokemonData = await response.json();
+                    const maxHp = pokemonData.stats[0].base_stat * 2;
+
+                    // Create room in Firebase
+                    await database.ref(`battles/${code}`).set({
+                        roomCode: code,
+                        status: 'waiting',
+                        currentTurn: 'player1',
+                        player1: {
+                            name: playerName,
+                            pokemon: pokemonData,
+                            hp: maxHp,
+                            maxHp: maxHp,
+                            ready: true
+                        },
+                        player2: null,
+                        log: {}
+                    });
+
+                    setRoomCode(code);
+                    setPlayerId(pid);
+                    setScreen('lobby');
+                    battleRef.current = true;
+                } catch (error) {
+                    console.error('Error creating room:', error);
+                    alert('Error creating room. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const joinRoom = async (code) => {
+                if (!playerName.trim() || !code.trim()) return;
+
+                setLoading(true);
+                try {
+                    const snapshot = await database.ref(`battles/${code}`).once('value');
+                    const battleData = snapshot.val();
+
+                    if (!battleData) {
+                        alert('Room not found!');
+                        setLoading(false);
+                        return;
+                    }
+
+                    if (battleData.player2) {
+                        alert('Room is full!');
+                        setLoading(false);
+                        return;
+                    }
+
+                    // Get random Pokemon
+                    const pokemonId = Math.floor(Math.random() * 151) + 1;
+                    const response = await fetch(`${POKEAPI_BASE}/pokemon/${pokemonId}`);
+                    const pokemonData = await response.json();
+                    const maxHp = pokemonData.stats[0].base_stat * 2;
+
+                    // Join room
+                    await database.ref(`battles/${code}/player2`).set({
+                        name: playerName,
+                        pokemon: pokemonData,
+                        hp: maxHp,
+                        maxHp: maxHp,
+                        ready: true
+                    });
+
+                    // Start battle
+                    await database.ref(`battles/${code}/status`).set('battle');
+                    await addLogToFirebase(code, `Battle Start! ${battleData.player1.name}'s ${battleData.player1.pokemon.name} vs ${playerName}'s ${pokemonData.name}!`);
+
+                    setRoomCode(code);
+                    setPlayerId('player2');
+                    setScreen('battle');
+                    battleRef.current = true;
+                } catch (error) {
+                    console.error('Error joining room:', error);
+                    alert('Error joining room. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const addLogToFirebase = async (code, message) => {
+                const logRef = database.ref(`battles/${code}/log`).push();
+                await logRef.set({
+                    message,
+                    timestamp: Date.now()
+                });
+            };
+
+            const performAttack = async (move) => {
+                if (!roomCode || !playerId || battleState?.currentTurn !== playerId) return;
+
+                const isPlayer1 = playerId === 'player1';
+                const attackerKey = isPlayer1 ? 'player1' : 'player2';
+                const defenderKey = isPlayer1 ? 'player2' : 'player1';
+
+                // Calculate damage
+                const randomFactor = 0.85 + Math.random() * 0.3;
+                const damage = Math.floor(move.power * randomFactor);
+
+                const defenderHp = battleState[defenderKey].hp;
+                const newHp = Math.max(0, defenderHp - damage);
+
+                // Update Firebase
+                await database.ref(`battles/${roomCode}/${defenderKey}/hp`).set(newHp);
+                await database.ref(`battles/${roomCode}/currentTurn`).set(defenderKey);
+                await addLogToFirebase(roomCode, `${battleState[attackerKey].pokemon.name} used ${move.name}! ${damage} damage!`);
+
+                // Check for winner
+                if (newHp <= 0) {
+                    await database.ref(`battles/${roomCode}/winner`).set(attackerKey);
+                    await addLogToFirebase(roomCode, `${battleState[defenderKey].pokemon.name} fainted! ${battleState[attackerKey].name} wins!`);
+                }
+            };
+
+            const leaveRoom = async () => {
+                if (roomCode) {
+                    await database.ref(`battles/${roomCode}`).remove();
+                }
+                setScreen('menu');
+                setRoomCode('');
+                setPlayerId('');
+                setBattleState(null);
+                setMyPokemon(null);
+                setOpponentPokemon(null);
+                setBattleLog([]);
+                battleRef.current = null;
+            };
+
+            if (loading) {
+                return (
+                    <div className="app-container">
+                        <div className="loading">Loading...</div>
+                    </div>
+                );
+            }
+
+            if (screen === 'menu') {
+                return <MenuScreen 
+                    playerName={playerName}
+                    setPlayerName={setPlayerName}
+                    onCreateRoom={() => setScreen('createRoom')}
+                    onJoinRoom={() => setScreen('joinRoom')}
+                />;
+            }
+
+            if (screen === 'createRoom') {
+                return <CreateRoomScreen 
+                    playerName={playerName}
+                    setPlayerName={setPlayerName}
+                    onCreateRoom={createRoom}
+                    onBack={() => setScreen('menu')}
+                />;
+            }
+
+            if (screen === 'joinRoom') {
+                return <JoinRoomScreen 
+                    playerName={playerName}
+                    setPlayerName={setPlayerName}
+                    roomCode={roomCode}
+                    setRoomCode={setRoomCode}
+                    onJoinRoom={joinRoom}
+                    onBack={() => setScreen('menu')}
+                />;
+            }
+
+            if (screen === 'lobby') {
+                return <LobbyScreen 
+                    roomCode={roomCode}
+                    battleState={battleState}
+                    onLeave={leaveRoom}
+                />;
+            }
+
+            if (screen === 'victory') {
+                const winner = battleState?.winner === playerId;
+                return <VictoryScreen 
+                    winner={winner}
+                    myPokemon={myPokemon}
+                    opponentPokemon={opponentPokemon}
+                    onNewBattle={leaveRoom}
+                />;
+            }
+
+            if (screen === 'battle' && myPokemon && opponentPokemon) {
+                return <BattleArena
+                    myPokemon={myPokemon}
+                    opponentPokemon={opponentPokemon}
+                    isMyTurn={battleState?.currentTurn === playerId}
+                    onAttack={performAttack}
+                    battleLog={battleLog}
+                    onLeave={leaveRoom}
+                />;
+            }
+
+            return <div className="app-container"><div className="loading">Loading battle...</div></div>;
+        }
+
+        function MenuScreen({ playerName, setPlayerName, onCreateRoom, onJoinRoom }) {
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="logo">Pokémon Online Battle</h1>
+                        <p className="tagline">Multi-Device Battle Arena</p>
+                    </header>
+
+                    <div className="setup-screen">
+                        <div className="input-group">
+                            <label className="input-label">Your Trainer Name</label>
+                            <input
+                                type="text"
+                                className="text-input"
+                                placeholder="Enter your name"
+                                value={playerName}
+                                onChange={(e) => setPlayerName(e.target.value)}
+                            />
+                        </div>
+
+                        <button 
+                            className="btn btn-primary" 
+                            onClick={onCreateRoom}
+                            disabled={!playerName.trim()}
+                        >
+                            Create New Battle Room
+                        </button>
+
+                        <button 
+                            className="btn btn-secondary" 
+                            onClick={onJoinRoom}
+                            disabled={!playerName.trim()}
+                        >
+                            Join Existing Room
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        function CreateRoomScreen({ playerName, setPlayerName, onCreateRoom, onBack }) {
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="logo">Create Room</h1>
+                    </header>
+
+                    <div className="setup-screen">
+                        <div className="input-group">
+                            <label className="input-label">Your Trainer Name</label>
+                            <input
+                                type="text"
+                                className="text-input"
+                                placeholder="Enter your name"
+                                value={playerName}
+                                onChange={(e) => setPlayerName(e.target.value)}
+                            />
+                        </div>
+
+                        <button 
+                            className="btn btn-primary" 
+                            onClick={onCreateRoom}
+                            disabled={!playerName.trim()}
+                        >
+                            Create Room
+                        </button>
+
+                        <button className="btn btn-secondary" onClick={onBack}>
+                            Back
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        function JoinRoomScreen({ playerName, setPlayerName, roomCode, setRoomCode, onJoinRoom, onBack }) {
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="logo">Join Room</h1>
+                    </header>
+
+                    <div className="setup-screen">
+                        <div className="input-group">
+                            <label className="input-label">Your Trainer Name</label>
+                            <input
+                                type="text"
+                                className="text-input"
+                                placeholder="Enter your name"
+                                value={playerName}
+                                onChange={(e) => setPlayerName(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="input-group">
+                            <label className="input-label">Room Code</label>
+                            <input
+                                type="text"
+                                className="text-input"
+                                placeholder="Enter 6-character room code"
+                                value={roomCode}
+                                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                                maxLength={6}
+                            />
+                        </div>
+
+                        <button 
+                            className="btn btn-primary" 
+                            onClick={() => onJoinRoom(roomCode)}
+                            disabled={!playerName.trim() || !roomCode.trim()}
+                        >
+                            Join Battle
+                        </button>
+
+                        <button className="btn btn-secondary" onClick={onBack}>
+                            Back
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        function LobbyScreen({ roomCode, battleState, onLeave }) {
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="logo">Battle Lobby</h1>
+                    </header>
+
+                    <div className="lobby-screen">
+                        <div className="room-code">
+                            <div className="room-code-label">Share this code with your opponent</div>
+                            <div className="room-code-value">{roomCode}</div>
+                        </div>
+
+                        <div className="info-text">
+                            Player 1: {battleState?.player1?.name} ({battleState?.player1?.pokemon?.name})
+                        </div>
+
+                        <div className="waiting-message">
+                            Waiting for opponent to join...
+                        </div>
+
+                        <button className="btn btn-secondary" onClick={onLeave}>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        function BattleArena({ myPokemon, opponentPokemon, isMyTurn, onAttack, battleLog, onLeave }) {
+            const [animating, setAnimating] = useState(false);
+
+            const getHealthBarClass = (hp, maxHp) => {
+                const percentage = (hp / maxHp) * 100;
+                if (percentage > 50) return 'high';
+                if (percentage > 20) return 'medium';
+                return 'low';
+            };
+
+            const handleAttack = async (move) => {
+                if (!isMyTurn || animating) return;
+                setAnimating(true);
+                await onAttack(move);
+                setTimeout(() => setAnimating(false), 1000);
+            };
+
+            const availableMoves = [...MOVE_TYPES].sort(() => Math.random() - 0.5).slice(0, 4);
+
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="logo">Battle Arena</h1>
+                    </header>
+
+                    <div className="battlefield">
+                        <div className="battle-grid">
+                            <div className="pokemon-slot">
+                                <div className="pokemon-sprite-container">
+                                    <img
+                                        src={myPokemon.pokemon.sprites.front_default}
+                                        alt={myPokemon.pokemon.name}
+                                        className={`pokemon-sprite ${isMyTurn && animating ? 'attacking' : ''} ${myPokemon.hp <= 0 ? 'fainted' : ''}`}
+                                    />
+                                </div>
+                                <div className="pokemon-info">
+                                    <div className="pokemon-name">{myPokemon.pokemon.name}</div>
+                                    <div className="health-bar-container">
+                                        <div
+                                            className={`health-bar ${getHealthBarClass(myPokemon.hp, myPokemon.maxHp)}`}
+                                            style={{ width: `${(myPokemon.hp / myPokemon.maxHp) * 100}%` }}
+                                        >
+                                            HP
+                                        </div>
+                                    </div>
+                                    <div className="health-text">{myPokemon.hp} / {myPokemon.maxHp}</div>
+                                </div>
+                            </div>
+
+                            <div className="pokemon-slot">
+                                <div className="pokemon-sprite-container">
+                                    <img
+                                        src={opponentPokemon.pokemon.sprites.front_default}
+                                        alt={opponentPokemon.pokemon.name}
+                                        className={`pokemon-sprite ${!isMyTurn && animating ? 'hit' : ''} ${opponentPokemon.hp <= 0 ? 'fainted' : ''}`}
+                                    />
+                                </div>
+                                <div className="pokemon-info">
+                                    <div className="pokemon-name">{opponentPokemon.pokemon.name}</div>
+                                    <div className="health-bar-container">
+                                        <div
+                                            className={`health-bar ${getHealthBarClass(opponentPokemon.hp, opponentPokemon.maxHp)}`}
+                                            style={{ width: `${(opponentPokemon.hp / opponentPokemon.maxHp) * 100}%` }}
+                                        >
+                                            HP
+                                        </div>
+                                    </div>
+                                    <div className="health-text">{opponentPokemon.hp} / {opponentPokemon.maxHp}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="controls-panel">
+                        <div className="turn-indicator">
+                            <div className="turn-text">
+                                {isMyTurn ? "Your Turn!" : "Opponent's Turn..."}
+                            </div>
+                        </div>
+
+                        {isMyTurn && (
+                            <div className="moves-grid">
+                                {availableMoves.map((move, index) => (
+                                    <button
+                                        key={index}
+                                        className="move-button"
+                                        onClick={() => handleAttack(move)}
+                                        disabled={animating || !isMyTurn}
+                                    >
+                                        {move.name}
+                                        <span className="move-power">Power: {move.power}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="battle-log">
+                            {battleLog.map((log, index) => (
+                                <div key={index} className="log-entry">{log.message}</div>
+                            ))}
+                        </div>
+
+                        <button className="btn btn-secondary" onClick={onLeave} style={{ marginTop: '20px' }}>
+                            Leave Battle
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        function VictoryScreen({ winner, myPokemon, opponentPokemon, onNewBattle }) {
+            const winnerPokemon = winner ? myPokemon : opponentPokemon;
+            
+            return (
+                <div className="app-container">
+                    <div className="victory-screen">
+                        <div className="victory-title">{winner ? 'You Win!' : 'You Lose!'}</div>
+                        <div className="pokemon-sprite-container" style={{ marginTop: '30px' }}>
+                            <img
+                                src={winnerPokemon?.pokemon?.sprites.other?.['official-artwork']?.front_default || winnerPokemon?.pokemon?.sprites.front_default}
+                                alt={winnerPokemon?.pokemon?.name}
+                                className="pokemon-sprite"
+                                style={{ width: '250px', height: '250px' }}
+                            />
+                        </div>
+                        <div style={{ marginTop: '40px' }}>
+                            <button className="btn btn-primary" onClick={onNewBattle}>
+                                New Battle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<OnlineBattleGame />, document.getElementById('root'));
+    </script>
+</body>
+</html>
